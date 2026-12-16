@@ -1,19 +1,192 @@
 
-function doPost(e) {
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEMPLORA REALTIME ATTENDANCE</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #fce8f1;
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+}
+.container {
+  max-width: 480px;
+  margin: auto;
+  background: white;
+  padding: 24px;
+  border-radius: 16px;
+}
+h2 { color: #b84f7d; }
+select, button {
+  width: 100%;
+  padding: 14px;
+  margin: 10px 0;
+  font-size: 16px;
+  border-radius: 8px;
+}
+select { border: 1px solid #ccc; }
+button {
+  border: none;
+  background: #bd5b85;
+  color: white;
+  cursor: pointer;
+}
+button:disabled { opacity: .5; }
+video, canvas {
+  width: 100%;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+#message {
+  margin-top: 15px;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h2>TEMPLORA REALTIME ATTENDANCE</h2>
+
+<select id="employee">
+<option value="">Loading employees...</option>
+</select>
+
+<p>Branch: <strong id="branch">---</strong></p>
+
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas" style="display:none"></canvas>
+
+<button id="start">START CAMERA</button>
+<button id="capture" disabled>CAPTURE PHOTO</button>
+<button id="clockIn" disabled>CLOCK IN</button>
+<button id="clockOut" disabled>CLOCK OUT</button>
+
+<p id="message">Connecting...</p>
+</div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwELPBt-xvsH7pMjZCIcQ6gOTNZxx7G8HIJy5vupsEq548w3gB5HRFZbOGn0A7-bBLo/exec';
+
+const employee = document.getElementById('employee');
+const branch = document.getElementById('branch');
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const message = document.getElementById('message');
+const start = document.getElementById('start');
+const capture = document.getElementById('capture');
+const clockIn = document.getElementById('clockIn');
+const clockOut = document.getElementById('clockOut');
+
+let cameraStream = null;
+let capturedPhoto = '';
+
+async function loadEmployees() {
   try {
-    const data = JSON.parse(e.postData.contents);
-    const result = processAttendance(data);
+    const response = await fetch(API_URL + '?action=employees');
+    const result = await response.json();
 
-    return ContentService
-      .createTextOutput(JSON.stringify(result))
-      .setMimeType(ContentService.MimeType.JSON);
+    if (!result.success || !result.employees.length) {
+      throw new Error('No active employees found.');
+    }
 
+    employee.innerHTML = '<option value="">Select Employee</option>';
+
+    result.employees.forEach(person => {
+      const option = document.createElement('option');
+      option.value = person.name;
+      option.textContent = person.name;
+      option.dataset.branch = person.branch;
+      employee.appendChild(option);
+    });
+
+    message.textContent = 'Select your name.';
   } catch (error) {
-    return ContentService
-      .createTextOutput(JSON.stringify({
-        success: false,
-        message: error.message
-      }))
-      .setMimeType(ContentService.MimeType.JSON);
+    message.textContent = 'Unable to load employees: ' + error.message;
   }
 }
+
+employee.addEventListener('change', () => {
+  const selected = employee.options[employee.selectedIndex];
+  branch.textContent = selected.dataset.branch || '---';
+  capturedPhoto = '';
+  capture.disabled = !employee.value || !cameraStream;
+  clockIn.disabled = true;
+  clockOut.disabled = true;
+});
+
+async function startCamera() {
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user' },
+      audio: false
+    });
+
+    video.srcObject = cameraStream;
+    capture.disabled = !employee.value;
+    message.textContent = 'Camera is ready.';
+  } catch (error) {
+    message.textContent = 'Camera error: ' + error.message;
+  }
+}
+
+start.addEventListener('click', startCamera);
+
+capture.addEventListener('click', () => {
+  if (!employee.value || !cameraStream) return;
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  const context = canvas.getContext('2d');
+  context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  capturedPhoto = canvas.toDataURL('image/jpeg', 0.8);
+
+  clockIn.disabled = false;
+  clockOut.disabled = false;
+  message.textContent = 'Photo captured. Choose CLOCK IN or CLOCK OUT.';
+});
+
+async function submitAttendance(action) {
+  if (!employee.value || !capturedPhoto) {
+    message.textContent = 'Please select your name and capture a photo.';
+    return;
+  }
+
+  clockIn.disabled = true;
+  clockOut.disabled = true;
+
+  message.textContent = 'Sending attendance request...';
+
+  try {
+    await fetch(API_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: JSON.stringify({
+        name: employee.value,
+        action: action,
+        photo: capturedPhoto
+      })
+    });
+
+    message.textContent =
+      'Request sent. Please check the Attendance sheet to confirm.';
+    capturedPhoto = '';
+  } catch (error) {
+    message.textContent = 'Submission error: ' + error.message;
+  }
+}
+
+clockIn.addEventListener('click', () => submitAttendance('CLOCK IN'));
+clockOut.addEventListener('click', () => submitAttendance('CLOCK OUT'));
+
+loadEmployees();
+</script>
+</body>
+</html>
