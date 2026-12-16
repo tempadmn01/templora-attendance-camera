@@ -1,85 +1,19 @@
 
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TEMPLORA Camera Test</title>
-  <style>
-    body {
-      background: pink;
-      font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 20px;
-    }
-    video, canvas {
-      width: 320px;
-      max-width: 95%;
-      border: 2px solid black;
-      border-radius: 10px;
-    }
-    button {
-      padding: 12px 20px;
-      margin: 10px;
-      font-size: 16px;
-    }
-  </style>
-</head>
-<body>
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    const result = processAttendance(data);
 
-  <h2>TEMPLORA CAMERA TEST</h2>
+    return ContentService
+      .createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.JSON);
 
-  <video id="video" autoplay playsinline muted></video>
-  <br>
-
-  <button onclick="startCamera()">START CAMERA</button>
-  <button onclick="capture()">CAPTURE</button>
-
-  <p id="status">Camera not started.</p>
-
-  <canvas id="canvas" hidden></canvas>
-
-  <script>
-    const video = document.getElementById('video');
-    const canvas = document.getElementById('canvas');
-    const status = document.getElementById('status');
-
-    let stream = null;
-
-    async function startCamera() {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: true,
-          audio: false
-        });
-
-        video.srcObject = stream;
-        await video.play();
-
-        status.textContent = 'CAMERA WORKING!';
-
-      } catch (error) {
-        status.textContent =
-          'ERROR: ' + error.name + ' - ' + error.message;
-      }
-    }
-
-    function capture() {
-      if (!stream || video.readyState < 2) {
-        status.textContent = 'Please start the camera first.';
-        return;
-      }
-
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-
-      canvas.getContext('2d').drawImage(
-        video, 0, 0, canvas.width, canvas.height
-      );
-
-      status.textContent = 'PHOTO CAPTURED!';
-    }
-  </script>
-
-</body>
-</html>
+  } catch (error) {
+    return ContentService
+      .createTextOutput(JSON.stringify({
+        success: false,
+        message: error.message
+      }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
