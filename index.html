@@ -86,13 +86,29 @@ const clockOut = document.getElementById('clockOut');
 let cameraStream = null;
 let capturedPhoto = '';
 
-async function loadEmployees() {
-  try {
-    const response = await fetch(API_URL + '?action=employees');
-    const result = await response.json();
+function loadEmployees() {
+  message.textContent = 'Loading employees...';
 
-    if (!result.success || !result.employees.length) {
-      throw new Error('No active employees found.');
+  const callbackName = 'temploraEmployeesCallback';
+  const script = document.createElement('script');
+
+  const timer = setTimeout(() => {
+    cleanup();
+    message.textContent = 'Employee loading timed out. Please refresh.';
+  }, 15000);
+
+  function cleanup() {
+    clearTimeout(timer);
+    delete window[callbackName];
+    script.remove();
+  }
+
+  window[callbackName] = function(result) {
+    cleanup();
+
+    if (!result.success || !result.employees || !result.employees.length) {
+      message.textContent = 'No active employees found.';
+      return;
     }
 
     employee.innerHTML = '<option value="">Select Employee</option>';
@@ -106,9 +122,18 @@ async function loadEmployees() {
     });
 
     message.textContent = 'Select your name.';
-  } catch (error) {
-    message.textContent = 'Unable to load employees: ' + error.message;
-  }
+  };
+
+  script.onerror = function() {
+    cleanup();
+    message.textContent = 'Unable to connect to employee database.';
+  };
+
+  script.src = API_URL +
+    '?action=employees&callback=' +
+    callbackName + '&_=' + Date.now();
+
+  document.body.appendChild(script);
 }
 
 employee.addEventListener('change', () => {
