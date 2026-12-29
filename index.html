@@ -53,7 +53,12 @@ video, canvas {
 <div class="container">
 <h2>TEMPLORA REALTIME ATTENDANCE</h2>
 
-<select id="employee">
+<div id="dateTimeDisplay" style="margin:15px 0;">
+  <h3 id="day" style="margin:5px;"></h3>
+  <h3 id="date" style="margin:5px;"></h3>
+  <h1 id="liveClock" style="margin:8px; color:#d63384;"></h1>
+</div>
+  <select id="employee">
 <option value="">Loading employees...</option>
 </select>
 
@@ -223,6 +228,35 @@ clockIn.addEventListener('click', () => submitAttendance('CLOCK IN'));
 clockOut.addEventListener('click', () => submitAttendance('CLOCK OUT'));
 
 loadEmployees();
+  function updateDateTime() {
+  const now = new Date();
+
+  document.getElementById('day').textContent =
+    new Intl.DateTimeFormat('en-US', {
+      weekday: 'long',
+      timeZone: 'Asia/Manila'
+    }).format(now).toUpperCase();
+
+  document.getElementById('date').textContent =
+    new Intl.DateTimeFormat('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'Asia/Manila'
+    }).format(now);
+
+  document.getElementById('liveClock').textContent =
+    new Intl.DateTimeFormat('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+      timeZone: 'Asia/Manila'
+    }).format(now);
+}
+
+updateDateTime();
+setInterval(updateDateTime, 1000);
 </script>
 </body>
 </html>
