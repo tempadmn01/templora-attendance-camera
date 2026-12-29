@@ -118,13 +118,17 @@ function loadEmployees() {
 
     employee.innerHTML = '<option value="">Select Employee</option>';
 
-    result.employees.forEach(person => {
-      const option = document.createElement('option');
-      option.value = person.name;
-      option.textContent = person.name;
-      option.dataset.branch = person.branch;
-      employee.appendChild(option);
-    });
+   result.employees
+  .sort((a, b) => a.name.localeCompare(b.name, undefined, {
+    sensitivity: 'base'
+  }))
+  .forEach(person => {
+    const option = document.createElement('option');
+    option.value = person.name;
+    option.textContent = person.name;
+    option.dataset.branch = person.branch;
+    employee.appendChild(option);
+  });
 
     message.textContent = 'Select your name.';
   };
