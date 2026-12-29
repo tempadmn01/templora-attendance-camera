@@ -118,17 +118,21 @@ function loadEmployees() {
 
     employee.innerHTML = '<option value="">Select Employee</option>';
 
-   result.employees
-  .sort((a, b) => a.name.localeCompare(b.name, undefined, {
-    sensitivity: 'base'
-  }))
-  .forEach(person => {
-    const option = document.createElement('option');
-    option.value = person.name;
-    option.textContent = person.name;
-    option.dataset.branch = person.branch;
-    employee.appendChild(option);
-  });
+   const sortedEmployees = [...result.employees].sort((a, b) => {
+  return String(a.name || '').trim().localeCompare(
+    String(b.name || '').trim(),
+    'en',
+    { sensitivity: 'base' }
+  );
+});
+
+sortedEmployees.forEach(person => {
+  const option = document.createElement('option');
+  option.value = person.name;
+  option.textContent = person.name;
+  option.dataset.branch = person.branch;
+  employee.appendChild(option);
+});
 
     message.textContent = 'Select your name.';
   };
