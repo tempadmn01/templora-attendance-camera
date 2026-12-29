@@ -192,7 +192,7 @@ async function submitAttendance(action) {
   try {
     await fetch(API_URL, {
       method: 'POST',
-      mode: 'no-cors',
+      mode: 'cors',
       body: JSON.stringify({
         name: employee.value,
         action: action,
