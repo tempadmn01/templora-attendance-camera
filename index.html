@@ -147,6 +147,12 @@ employee.addEventListener('change', () => {
 
 async function startCamera() {
   try {
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
+      message.textContent =
+        'ACCESS DENIED – PLEASE USE THE BRANCH ATTENDANCE COMPUTER.';
+      return;
+    }
+
     cameraStream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'user' },
       audio: false
@@ -179,6 +185,11 @@ capture.addEventListener('click', () => {
 });
 
 async function submitAttendance(action) {
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
+    message.textContent =
+      'ACCESS DENIED – PLEASE USE THE BRANCH ATTENDANCE COMPUTER.';
+    return;
+  }
   if (!employee.value || !capturedPhoto) {
     message.textContent = 'Please select your name and capture a photo.';
     return;
