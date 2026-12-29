@@ -171,6 +171,54 @@ async function startCamera() {
   }
 }
 
+async function submitAttendance(action) {
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
+    message.textContent =
+      'ACCESS DENIED – PLEASE USE THE BRANCH ATTENDANCE COMPUTER.';
+    return;
+  }
+
+  if (clockIn.disabled || clockOut.disabled) return;
+
+  if (!employee.value || !capturedPhoto) {
+    message.textContent = 'Please select your name and capture a photo.';
+    return;
+  }
+
+  clockIn.disabled = true;
+  clockOut.disabled = true;
+
+  message.textContent = 'Sending attendance request...';
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      mode: 'cors',
+      body: JSON.stringify({
+        name: employee.value,
+        action: action,
+        photo: capturedPhoto
+      })
+    });
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.message || 'Attendance failed.');
+    }
+
+    message.textContent = result.message;
+    capturedPhoto = '';
+
+  } catch (error) {
+    message.textContent = 'Submission error: ' + error.message;
+
+  } finally {
+    clockIn.disabled = false;
+    clockOut.disabled = false;
+  }
+}
+
 start.addEventListener('click', startCamera);
 
 capture.addEventListener('click', () => {
